@@ -4824,6 +4824,13 @@ err(
 )
 
 err(
+    "subpass-input-descriptor-unsupported",
+    39033,
+    "input attachments cannot be read through descriptor handles on this target",
+    span { loc = "location", message = "'~type:IRInst' cannot be read through a descriptor handle, 'ResourceDescriptorHeap' or '__DynamicResource' when compiling to ~target" }
+)
+
+err(
     "target-does-not-support-ray-tracing-parameters",
     39032,
     "target does not support ray tracing entry point parameters",
