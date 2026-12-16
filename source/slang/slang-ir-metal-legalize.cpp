@@ -405,6 +405,25 @@ static void legalizeSubpassInputsForMetal(
         fixUpFuncType(func);
 }
 
+// Report an error for every `DescriptorHandle<SubpassInput<T>>` in `module`. Metal reads input
+// attachments with framebuffer fetch on fragment-shader inputs, which
+// `legalizeSubpassInputsForMetal` builds from global `SubpassInput` parameters. A descriptor handle
+// on Metal has the layout of the resource itself in an argument buffer, and an input attachment
+// cannot be stored there.
+static void diagnoseSubpassInputDescriptorHandlesForMetal(IRModule* module, DiagnosticSink* sink)
+{
+    for (auto inst : module->getGlobalInsts())
+    {
+        auto handleType = as<IRDescriptorHandleType>(inst);
+        if (!handleType || !as<IRSubpassInputType>(handleType->getResourceType()))
+            continue;
+        sink->diagnose(Diagnostics::SubpassInputDescriptorUnsupported{
+            .type = handleType->getResourceType(),
+            .target = "Metal",
+            .location = findFirstUseLoc(handleType)});
+    }
+}
+
 void legalizeIRForMetal(IRModule* module, TargetProgram* targetProgram, DiagnosticSink* sink)
 {
     List<EntryPointInfo> entryPoints;
@@ -423,6 +442,7 @@ void legalizeIRForMetal(IRModule* module, TargetProgram* targetProgram, Diagnost
         }
     }
 
+    diagnoseSubpassInputDescriptorHandlesForMetal(module, sink);
     legalizeSubpassInputsForMetal(module, sink, entryPoints);
 
     legalizeEntryPointVaryingParamsForMetal(module, sink, entryPoints);
