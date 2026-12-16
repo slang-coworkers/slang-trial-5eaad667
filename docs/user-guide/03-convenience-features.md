@@ -661,6 +661,12 @@ existing `DescriptorHandle<T>` lowering, so this syntax is available on the same
 bindless path described below. On targets where that representation is unavailable (Metal, CUDA, CPU),
 using the syntax is diagnosed at compile time, exactly as explicit `DescriptorHandle<T>` construction is.
 
+Input attachments (`SubpassInput<T>` and `SubpassInputMS<T>`) can be recovered the same way, or read
+through a `DescriptorHandle<T>`, when emitting SPIR-V. They use the `Unknown` binding of the bindless
+layouts below, or the resource heap with `spvDescriptorHeapEXT`. When emitting GLSL, which requires an
+`input_attachment_index` on every `subpassInput`, and on Metal, which reads input attachments only
+through framebuffer fetch, reading an input attachment through a descriptor handle is a compile error.
+
 By default, when targeting HLSL, `DescriptorHandle<T>` translates to uses of `ResourceDescriptorHeap[index]` and `SamplerDescriptorHeap[index]`.
 In particular, when combined with combined texture sampler types (e.g. `Sampler2D`), Slang will fetch the texture using the first
 component of the handle, and the sampler state from the second component of the handle. For example:

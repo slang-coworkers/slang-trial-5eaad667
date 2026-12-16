@@ -27589,6 +27589,11 @@ const DynamicResourceTypeInfo kDynamicResourceCastableTypes[] = {
     { "ConstantBuffer<T, L>", "ConstantBuffer", "General", "Read" },
     { "TextureBuffer<T>", "UniformTexelBuffer", "General", "Read" },
     { "RaytracingAccelerationStructure", "AccelerationStructure", "General", "Read" },
+    // Vulkan has no bindless binding slot for input attachments, so `defaultGetDescriptorFromHandle`
+    // reads them from the binding for other descriptor types, or from the resource heap with
+    // `spvDescriptorHeapEXT`.
+    { "SubpassInput<T>", "Unknown", "General", "Read" },
+    { "SubpassInputMS<T>", "Unknown", "General", "Read" },
 };
 
 for (auto type : kDynamicResourceCastableTypes) {
