@@ -5,6 +5,7 @@
 #include "slang-ir-clone.h"
 #include "slang-ir-inst-pass-base.h"
 #include "slang-ir-insts.h"
+#include "slang-ir-lower-dynamic-resource-heap.h"
 #include "slang-ir-single-return.h"
 #include "slang-ir-specialize-function-call.h"
 #include "slang-ir-util.h"
@@ -5344,6 +5345,11 @@ void legalizeDynamicResourcesForGLSL(IRModule* module, CodeGenContext* context)
             {
                 if (user->getOp() == kIROp_CastDynamicResource && !arrayType)
                 {
+                    diagnoseSubpassInputDescriptorForGLSL(
+                        context->getTargetProgram(),
+                        user->getDataType(),
+                        user->sourceLoc,
+                        context->getSink());
                     builder.setInsertBefore(user);
 
                     user->replaceUsesWith(getAliasedParam(user->getDataType()));
@@ -5357,6 +5363,11 @@ void legalizeDynamicResourcesForGLSL(IRModule* module, CodeGenContext* context)
                         {
                             if (elementUser->getOp() == kIROp_CastDynamicResource)
                             {
+                                diagnoseSubpassInputDescriptorForGLSL(
+                                    context->getTargetProgram(),
+                                    elementUser->getDataType(),
+                                    elementUser->sourceLoc,
+                                    context->getSink());
                                 builder.setInsertBefore(elementUser);
 
                                 auto paramType = builder.getArrayTypeBase(

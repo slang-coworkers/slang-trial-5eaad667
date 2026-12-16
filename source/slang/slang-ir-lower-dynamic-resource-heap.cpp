@@ -45,6 +45,22 @@ IRVarLayout* createResourceHeapVarLayoutWithSpaceAndBinding(
     return varLayoutBuilder.build();
 }
 
+void diagnoseSubpassInputDescriptorForGLSL(
+    TargetProgram* targetProgram,
+    IRType* type,
+    SourceLoc loc,
+    DiagnosticSink* sink)
+{
+    if (!as<IRSubpassInputType>(type))
+        return;
+    if (!isKhronosTarget(targetProgram->getTargetReq()) || targetProgram->shouldEmitSPIRVDirectly())
+        return;
+    sink->diagnose(Diagnostics::SubpassInputDescriptorUnsupported{
+        .type = type,
+        .target = "GLSL",
+        .location = loc});
+}
+
 void lowerDynamicResourceHeap(IRModule* module, TargetProgram* targetProgram, DiagnosticSink* sink)
 {
     List<IRInst*> workList;
@@ -76,6 +92,13 @@ void lowerDynamicResourceHeap(IRModule* module, TargetProgram* targetProgram, Di
     for (auto inst : workList)
     {
         auto arrayType = as<IRArrayTypeBase>(inst->getDataType());
+        // The heap inst is hoisted from `defaultGetDescriptorFromHandle` in the core module, so
+        // its own location is there; its uses are inlined accesses in the user's code.
+        diagnoseSubpassInputDescriptorForGLSL(
+            targetProgram,
+            arrayType->getElementType(),
+            findFirstUseLoc(inst),
+            sink);
         IRBuilder builder(inst);
         builder.setInsertBefore(inst);
 
